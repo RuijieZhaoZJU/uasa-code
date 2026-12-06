@@ -1,0 +1,75 @@
+% Fig.: budgeted union resizing and the applicability condition (Sec. III-C).
+% (a) blocks ranked by group score sum_i s_i; the union is truncated or padded
+%     to exactly C blocks (here C = 6);
+% (b) prefix blocks read per step against the budget, m C for UASA (m = 1, 3)
+%     and N_B for Dense-Shared; the dots are P = 128K, B = 16 (C = 1367 of 2048).
+% Build (in fig_src/): pdflatex resize.tex && cp resize.pdf ../figs/
+\documentclass[border=0pt]{standalone}
+\input{uasa-style}
+\definecolor{leaveT}{HTML}{9C0006}
+\definecolor{joinF}{HTML}{C6EFCE}\definecolor{joinT}{HTML}{006100}
+
+\def\pp{3.25}\def\w{2.85}\def\h{2.6}\def\xo{11.0}
+\newcommand{\cell}[3]{\draw[blk,#3] ({#1},{#2}) rectangle ++(\w,\h);}
+% plot coordinates: budget u = C/N_B, reads v in units of N_B
+\newcommand{\U}[1]{55.6+28.6*#1}
+\newcommand{\V}[1]{6.6+7.9*#1}
+
+\begin{document}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\useasboundingbox (0,0) rectangle (88.57,33.6);
+
+% ================================================================ (a)
+\node[font=\fM,anchor=base west] at (0.4,30.9) {(a) Resize to $C$};
+\draw[ink2,line width=0.45pt,-{Latex[length=1.3mm,width=1mm]}] (\xo,25.6) -- (\xo+8*\pp-0.4,25.6);
+\node[font=\fS,anchor=south] at (\xo+4*\pp,25.9) {ranked by group score $\sum_i s_i$};
+% |U| > C: keep the C best union blocks
+\def\ya{17.6}
+\node[font=\fS,anchor=east] at (\xo-0.6,\ya+\h/2) {$|U|>C$};
+\foreach \f [count=\j from 0] in {core,core,tail,tail,tail,tail}{\cell{\xo+\j*\pp}{\ya}{fill=\f}}
+\foreach \j in {6,7}{
+  \draw[leaveT,line width=0.6pt,dash pattern=on 1.2pt off 0.8pt] (\xo+\j*\pp,\ya) rectangle ++(\w,\h);
+  \draw[leaveT,line width=0.5pt] (\xo+\j*\pp+0.5,\ya+0.5) -- ++(\w-1.0,\h-1.0)
+                                 (\xo+\j*\pp+0.5,\ya+\h-0.5) -- ++(\w-1.0,-\h+1.0);}
+% |U| < C: pad with the best non-union blocks
+\def\yb{9.6}
+\node[font=\fS,anchor=east] at (\xo-0.6,\yb+\h/2) {$|U|<C$};
+\foreach \f [count=\j from 0] in {core,core,tail,tail}{\cell{\xo+\j*\pp}{\yb}{fill=\f}}
+\foreach \j in {4,5}{
+  \draw[joinT,line width=0.8pt,fill=joinF] (\xo+\j*\pp,\yb) rectangle ++(\w,\h);}
+% the budget
+\draw[ink,line width=0.6pt,dash pattern=on 1.6pt off 1pt] (\xo+6*\pp-0.2,7.4) -- (\xo+6*\pp-0.2,22.6);
+\node[font=\fS,anchor=north] at (\xo+6*\pp-0.2,7.2) {$C$};
+\node[font=\fS,anchor=west,text=leaveT] at (\xo+8*\pp+0.4,\ya+\h/2) {drop};
+\node[font=\fS,anchor=west,text=joinT] at (\xo+6*\pp+0.6,\yb+\h/2) {add};
+\node[font=\fS,anchor=base] at (\xo+3*\pp-0.2,2.0) {reads exactly $C$ blocks};
+\draw[faint,line width=0.4pt] (44.6,1.0) -- (44.6,32.6);
+
+% ================================================================ (b)
+\node[font=\fM,anchor=base west] at (46.4,30.9) {(b) Prefix reads};
+% working point: P = 128K, B = 16, C = 1367 of N_B = 2048
+\draw[ink2,line width=0.4pt,dash pattern=on 0.8pt off 0.8pt] ({\U{0.6675}},{\V{0}}) -- ({\U{0.6675}},{\V{2.0}});
+\fill[uasa] ({\U{0.6675}},{\V{0.6675}}) circle (0.75);
+\draw[uasa,line width=0.6pt,fill=white] ({\U{0.6675}},{\V{2.0}}) circle (0.75);
+\node[font=\fS,anchor=south east] at ({\U{0.64}},{\V{2.03}}) {128K, $B{=}16$};
+% Dense-Shared reads the whole prefix
+\draw[densec,line width=0.9pt] ({\U{0}},{\V{1}}) -- ({\U{1.05}},{\V{1}});
+\node[font=\fS,anchor=south east,fill=white,inner xsep=0.5mm,inner ysep=0.3mm] at ({\U{1.05}},{\V{1}+0.25}) {Dense-Shared};
+% UASA reads m C
+\draw[uasa,line width=0.9pt] ({\U{0}},{\V{0}}) -- ({\U{1.0}},{\V{1.0}});
+\draw[uasa,line width=0.9pt,dash pattern=on 2.2pt off 1.2pt] ({\U{0}},{\V{0}}) -- ({\U{0.767}},{\V{2.3}});
+\node[font=\fS,anchor=north west] at ({\U{0.80}},{\V{0.80}-0.2}) {$m{=}1$};
+\node[font=\fS,anchor=east] at ({\U{0.22}-0.5},{\V{0.64}}) {$m{=}3$};
+% axes
+\draw[edge,line width=0.45pt] ({\U{0}},{\V{0}}) -- ({\U{1.07}},{\V{0}});
+\draw[edge,line width=0.45pt] ({\U{0}},{\V{0}}) -- ({\U{0}},{\V{2.32}});
+\foreach \u/\l in {0/0,0.3333/{$N_B/3$},1/{$N_B$}}{
+  \draw[edge,line width=0.4pt] ({\U{\u}},{\V{0}}) -- ++(0,0.7);
+  \node[font=\fS,anchor=north] at ({\U{\u}},{\V{0}-0.5}) {\l};}
+\foreach \v/\l in {1/{$N_B$},2/{$2N_B$}}{
+  \draw[edge,line width=0.4pt] ({\U{0}},{\V{\v}}) -- ++(0.7,0);
+  \node[font=\fS,anchor=east] at ({\U{0}-0.4},{\V{\v}}) {\l};}
+\node[font=\fS,anchor=north] at ({\U{0.55}},{\V{0}-3.4}) {budget $C$};
+\node[font=\fS,rotate=90,anchor=south] at ({\U{0}-6.2},{\V{1.0}}) {blocks read};
+\end{tikzpicture}
+\end{document}

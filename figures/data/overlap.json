@@ -1,0 +1,77 @@
+{
+ "NB": 8192,
+ "B": 16,
+ "K": 256,
+ "rows": [
+  {
+   "shape": "per",
+   "distinct": 256,
+   "ms": 0.3669,
+   "req_GB": 1.0,
+   "uni_GB": 0.062
+  },
+  {
+   "shape": "per",
+   "distinct": 512,
+   "ms": 0.3983,
+   "req_GB": 1.0,
+   "uni_GB": 0.125
+  },
+  {
+   "shape": "per",
+   "distinct": 1024,
+   "ms": 0.3982,
+   "req_GB": 1.0,
+   "uni_GB": 0.25
+  },
+  {
+   "shape": "per",
+   "distinct": 2048,
+   "ms": 0.6303,
+   "req_GB": 1.0,
+   "uni_GB": 0.5
+  },
+  {
+   "shape": "per",
+   "distinct": 4096,
+   "ms": 0.7272,
+   "req_GB": 1.0,
+   "uni_GB": 1.0
+  },
+  {
+   "shape": "union",
+   "distinct": 256,
+   "ms": 0.0809,
+   "req_GB": 0.062,
+   "uni_GB": 0.062
+  },
+  {
+   "shape": "union",
+   "distinct": 512,
+   "ms": 0.158,
+   "req_GB": 0.125,
+   "uni_GB": 0.125
+  },
+  {
+   "shape": "union",
+   "distinct": 1024,
+   "ms": 0.3065,
+   "req_GB": 0.25,
+   "uni_GB": 0.25
+  },
+  {
+   "shape": "union",
+   "distinct": 2048,
+   "ms": 0.6035,
+   "req_GB": 0.5,
+   "uni_GB": 0.5
+  },
+  {
+   "shape": "union",
+   "distinct": 4096,
+   "ms": 1.1968,
+   "req_GB": 1.0,
+   "uni_GB": 1.0
+  }
+ ]
+}

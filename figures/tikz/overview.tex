@@ -1,0 +1,128 @@
+% Fig.: one UASA decode step for one layer and KV head (Sec. III-A).
+% Same toy batch as Fig. 1: B = 4 requests, N_B = 16 blocks, k = 3.
+% Circled numbers are the lines of Algorithm 1; C1--C4 mark the challenges.
+% Build (in fig_src/): pdflatex overview.tex && cp overview.pdf ../figs/
+\documentclass[border=0pt]{standalone}
+\input{uasa-style}
+
+\newcommand{\role}[1]{\ifnum#1=0 core\else\ifnum#1=8 core\else tail\fi\fi}
+\def\p{2.9}\def\w{2.6}\def\h{2.6}
+\newcommand{\ry}[1]{37.3-3.1*#1}          % bottom of query row #1 (0..3)
+\def\ymid{33.95}                           % centre line of the four rows
+\def\yU{19.9}                              % union row
+\def\yH{15.8}                              % top of the HBM band
+\def\yP{8.6}                               % prefix KV and digests
+\def\yK{1.8}                               % union buffer, suffix KV
+\newcommand{\cell}[3]{\draw[blk,#3] ({#1},{#2}) rectangle ++(\w,\h);}
+% circled step number (line of Algorithm 1) and challenge tag
+\newcommand{\stp}[1]{\tikz[baseline=-0.75mm]\node[anchor=center,circle,fill=ink,text=white,
+  minimum size=3.1mm,inner sep=0pt,font=\fontsize{6.5}{7}\selectfont\bfseries]{#1};}
+\newcommand{\chl}[1]{\tikz[baseline=-0.7mm]\node[anchor=center,draw=ink,line width=0.35pt,
+  fill=white,minimum height=2.9mm,inner xsep=0.55mm,inner ysep=0pt,
+  font=\fontsize{6.5}{7}\selectfont\bfseries]{#1};}
+% query bar
+\newcommand{\qbar}[3]{% x, row, label
+  \draw[blk,fill=query] (#1,{\ry{#2}}) rectangle ++(6.4,\h);
+  \node[font=\fS] at ({#1+3.2},{\ry{#2}+\h/2}) {#3};}
+
+\begin{document}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\def\W{155.4}   % figure width: placed at natural size, centred in figure*
+\useasboundingbox (0,0) rectangle (\W,47.6);
+
+% ---------------------------------------------------------------- frame
+\fill[hbm] (0,0) rectangle (\W,\yH);
+\node[font=\fM\bfseries,anchor=base west] at (1.0,1.6) {HBM};
+\draw[ink2,line width=0.4pt,dash pattern=on 2pt off 1.5pt] (84.6,47.2) -- (84.6,18.096);
+\node[font=\fM\bfseries,anchor=base west] at (0.4,45.0) {Select and gather \textmd{(lines 1--4), every $r$ steps}};
+\node[font=\fM\bfseries,anchor=base west] at (86.8,45.0) {Attend and merge \textmd{(lines 5--7), every step}};
+
+% ================================================================ selection
+% queries -> score / top-k against the digests
+\foreach \i in {0,...,3}{\pgfmathtruncatemacro{\n}{\i+1}\qbar{0.4}{\i}{$q_{\n}$}}
+\draw[blk,fill=white] (9.2,{\ry{3}}) rectangle (20.6,{\ry{0}+\h});
+\node[font=\fS,align=center] at (14.9,\ymid) {\stp{1}\,score\\[2.2mm]\stp{2}\,top-$k$};
+\draw[arr] (6.9,\ymid) -- (9.2,\ymid);
+\draw[arr] (20.6,\ymid) -- (23.6,\ymid);
+
+% per-request selections S_i
+\foreach \S [count=\i from 0] in {{0,4,8},{0,8,12},{0,4,8},{0,8,14}}{
+  \foreach \c in {0,...,15}{\cell{24+\c*\p}{\ry{\i}}{fill=white}}
+  \foreach \c in \S{\cell{24+\c*\p}{\ry{\i}}{fill=\role{\c}}}
+}
+\node[font=\fM,anchor=west] at (24+16*\p+0.8,\ymid) {$S_i$};
+
+% union with reference counts, resized to C
+\draw[arr] (47.0,{\ry{3}-0.6}) -- (47.0,\yU+\h+0.4);
+\node[font=\fS,anchor=west] at (49.0,{(\ry{3}+\yU+\h)/2}) {\stp{3}\,union, resize to $C$\;\chl{C2}\,\chl{C4}};
+\foreach \c in {0,...,15}{\cell{24+\c*\p}{\yU}{fill=white}}
+\foreach \c/\n in {0/4,4/2,8/4,12/1,14/1}{
+  \cell{24+\c*\p}{\yU}{fill=\role{\c}}
+  \node[font=\fS] at ({24+\c*\p+\w/2},\yU+\h/2) {\n};}
+\node[font=\fM,anchor=east] at (23.2,\yU+\h/2) {$U$};
+
+% ================================================================ HBM objects
+% digests: min/max per block
+\foreach \c in {0,...,15}{
+  \draw[blk,line width=0.3pt,fill=white] (8.1+\c*0.84,\yP+1.3) rectangle ++(0.84,1.1);
+  \draw[blk,line width=0.3pt,fill=dense] (8.1+\c*0.84,\yP+0.2) rectangle ++(0.84,1.1);}
+\node[font=\fS,anchor=base] at (14.8,5.0) {digests};
+\draw[arr] (14.8,\yP+2.7) -- (14.8,{\ry{3}});
+% prefix KV, stored once
+\foreach \c in {0,...,15}{\cell{24+\c*\p}{\yP}{fill=white}}
+\foreach \c in {0,4,8,12,14}{\cell{24+\c*\p}{\yP}{fill=\role{\c}}}
+\node[font=\fS,anchor=base] at (47.2,\yP+\h+1.3) {prefix KV, stored once};
+% union buffer, gathered once in whole blocks
+\foreach \c [count=\m from 0] in {0,4,8,12,14}{
+  \draw[\role{\c}ln,line width=0.5pt] ({24+\c*\p+\w/2},\yP) -- ({71.5+\m*\p+\w/2},\yK+\h);
+  \cell{71.5+\m*\p}{\yK}{fill=\role{\c}}}
+\node[font=\fS,anchor=east] at (70.6,\yK+\h/2) {$\tilde K,\tilde V$};
+\node[font=\fS,anchor=west] at (72.6,\yP+1.2) {\stp{4}\,gather $C$ whole blocks\;\chl{C3}};
+
+% ================================================================ attention
+% batched attention: all B queries against the whole union
+\def\mk{99.0}    % left edge of the attention mask
+\foreach \i in {0,...,3}{\pgfmathtruncatemacro{\n}{\i+1}\qbar{88.6}{\i}{$q_{\n}$}}
+\foreach \c [count=\m from 0] in {0,4,8,12,14}{
+  \foreach \S [count=\i from 0] in {{0,4,8},{0,8,12},{0,4,8},{0,8,14}}{
+    \gdef\own{0}
+    \foreach \s in \S{\ifnum\s=\c\relax\gdef\own{1}\fi}
+    \ifnum\own=1
+      \cell{\mk+\m*\p}{\ry{\i}}{fill=\role{\c}}
+    \else
+      \fill[white] (\mk+\m*\p,{\ry{\i}}) rectangle ++(\w,\h);
+      \fill[expand] (\mk+\m*\p,{\ry{\i}}) rectangle ++(\w,\h);
+      \draw[blk] (\mk+\m*\p,{\ry{\i}}) rectangle ++(\w,\h);
+    \fi}}
+\draw[arr] (95.4,\ymid) -- (98.6,\ymid);
+\node[font=\fS,anchor=base] at (\mk+3.4,41.6) {\stp{5}\,batched attention\;\chl{C1}};
+% K~, V~ read once from HBM for all B queries
+\draw[arr,line width=0.7pt] (86.6,\yK+\h/2) -- (\mk+7.1,\yK+\h/2) -- (\mk+7.1,{\ry{3}-0.5});
+\node[font=\fS,anchor=base west] at (\mk+8.2,21.5) {read once};
+\node[font=\fS,anchor=base west] at (\mk+8.2,18.4) {for all $B$};
+
+% partial outputs, suffix attention and the exact merge
+\def\op{118.6}\def\mx{134.6}\def\ox{143.8}
+\foreach \i in {0,...,3}{
+  \pgfmathtruncatemacro{\n}{\i+1}
+  \draw[blk,fill=tail!50] (\op,{\ry{\i}}) rectangle ++(6.4,\h);
+  \draw[blk,fill=white] (\ox,{\ry{\i}}) rectangle ++(6.4,\h);
+  \node[font=\fS] at (\ox+3.2,{\ry{\i}+\h/2}) {$o_{\n}$};
+  \draw[blk,fill=query!50] (\mx-3.2,{16.9+3.1*\i}) rectangle ++(6.4,\h);}
+\draw[arr] (113.5,\ymid) -- (118.2,\ymid);
+\node[font=\fS,anchor=base] at (\op+3.2,{\ry{3}-3.6}) {$o^p\!,\,\ell^p$};
+\node[font=\fS,anchor=base east] at (\mx-4.2,19.2) {$o^s\!,\,\ell^s$};
+\node[draw=ink,line width=0.5pt,circle,minimum size=3.8mm] (plus) at (\mx,\ymid) {};
+\draw[ink,line width=0.5pt] (plus.north) -- (plus.south) (plus.east) -- (plus.west);
+\draw[arr] (\op+6.8,\ymid) -- (plus.west);
+\draw[arr] (\mx,29.1) -- (plus.south);
+\draw[arr] (plus.east) -- (\ox-0.4,\ymid);
+\node[font=\fS,anchor=base] at (\mx,41.6) {\stp{7}\,merge};
+% each request against its own suffix KV
+\foreach \i in {0,...,3}{
+  \draw[blk,fill=query!50] (\mx-8.8+\i*4.6,\yK) rectangle ++(3.6,\h);}
+\node[font=\fS,anchor=east] at (\mx-9.6,\yK+\h/2) {suffix KV ($\times B$)};
+\draw[arr] (\mx,\yK+\h+0.4) -- (\mx,16.5);
+\node[font=\fS,anchor=west] at (\mx+1.4,9.8) {\stp{6}\,suffix attention};
+\end{tikzpicture}
+\end{document}

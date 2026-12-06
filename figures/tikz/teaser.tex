@@ -1,0 +1,105 @@
+% Fig. 1: how a four-request batch reads a shared prefix of 16 blocks (k = 3).
+% Build (in fig_src/): pdflatex teaser.tex && cp teaser.pdf ../figs/
+\documentclass[border=0pt]{standalone}
+\input{uasa-style}
+
+% toy selections, as in Sec. I: core {0,8} is chosen by every request,
+% the private tail is 4 (q1, q3), 12 (q2) and 14 (q4)
+\def\Union{0,4,8,12,14}
+\newcommand{\role}[1]{\ifnum#1=0 core\else\ifnum#1=8 core\else tail\fi\fi}
+
+\def\p{3.3}     % block pitch
+\def\bw{2.85}   % block width
+\def\bh{2.75}   % block height
+\def\yH{44.6}   % prefix KV row
+\def\yR{35.4}   % read-set row
+\def\yQ{31.4}   % first query row
+\def\dq{3.15}   % query row pitch
+
+% \cell{x}{y}{fill options}
+\newcommand{\cell}[3]{\draw[blk,#3] ({#1},{#2}) rectangle ++(\bw,\bh);}
+
+\begin{document}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\useasboundingbox (0,9.0) rectangle (181.35,53.4);
+
+% ---------------------------------------------------------------- row labels
+\node[anchor=east,font=\fM] at (13.3,\yH+\bh/2) {Prefix KV};
+\node[anchor=east,font=\fM] at (13.3,\yR+\bh/2) {Read set};
+\foreach \i in {1,...,4}{
+  \node[anchor=east,font=\fM] at (13.3,{\yQ-(\i-1)*\dq+\bh/2}) {$q_{\i}$};}
+
+% panel origins and separators
+\def\Pa{14.3}\def\Pb{71.65}\def\Pc{129.0}
+\foreach \x in {69.15,126.5}{
+  \draw[faint,line width=0.4pt] (\x,16.0) -- (\x,53.2);}
+
+% panel titles
+\node[font=\fT] at (\Pa+26.17,51.5) {(a) Dense-Shared};
+\node[font=\fT] at (\Pb+26.17,51.5) {(b) PerReq-Sparse};
+\node[font=\fT\bfseries] at (\Pc+26.17,51.5) {(c) UASA (ours)};
+
+% ================================================================ (a)
+\begin{scope}[shift={(\Pa,0)}]
+  \foreach \c in {0,...,15}{
+    \draw[black!38,line width=0.3pt] ({\c*\p+\bw/2},\yH) -- ({\c*\p+\bw/2},\yR+\bh);
+    \cell{\c*\p}{\yH}{fill=dense}
+    \cell{\c*\p}{\yR}{fill=dense}
+    \foreach \i in {1,...,4}{\cell{\c*\p}{\yQ-(\i-1)*\dq}{fill=dense}}
+  }
+  \node[font=\fM] at (26.17,18.0) {\textbf{16} block reads $=N_B$};
+\end{scope}
+
+% ================================================================ (b)
+\begin{scope}[shift={(\Pb,0)}]
+  % prefix row: what anyone selected
+  \foreach \c in {0,...,15}{\cell{\c*\p}{\yH}{fill=white}}
+  \foreach \c in \Union{\cell{\c*\p}{\yH}{fill=\role{\c}}}
+  % one private gather per request: 4 groups of 3 slots
+  \def\g{1.75}\def\o{3.83}
+  \foreach \S [count=\i from 0] in {{0,4,8},{0,8,12},{0,4,8},{0,8,14}}{
+    \foreach \c [count=\j from 0] in \S{
+      \pgfmathsetmacro{\xs}{\o+(3*\i+\j)*\p+\i*\g}
+      \begin{scope}[on background layer]
+        \draw[\role{\c}ln,line width=0.45pt] ({\c*\p+\bw/2},\yH) -- ({\xs+\bw/2},\yR+\bh);
+      \end{scope}
+      \cell{\xs}{\yR}{fill=\role{\c}}
+      \cell{\xs}{\yQ-\i*\dq}{fill=\role{\c}}
+    }
+  }
+  \node[font=\fM] at (26.17,18.0) {\textbf{12} block reads $=Bk$ \textcolor{ink2}{(5 distinct)}};
+\end{scope}
+
+% ================================================================ (c)
+\begin{scope}[shift={(\Pc,0)}]
+  \foreach \c in {0,...,15}{\cell{\c*\p}{\yH}{fill=white}}
+  \foreach \c in \Union{\cell{\c*\p}{\yH}{fill=\role{\c}}}
+  % one gather of the union, attended by every query
+  \def\o{17.6}
+  \foreach \c [count=\j from 0] in \Union{
+    \pgfmathsetmacro{\xs}{\o+\j*\p}
+    \begin{scope}[on background layer]
+      \draw[\role{\c}ln,line width=0.45pt] ({\c*\p+\bw/2},\yH) -- ({\xs+\bw/2},\yR+\bh);
+    \end{scope}
+    \cell{\xs}{\yR}{fill=\role{\c}}
+    \foreach \S [count=\i from 0] in {{0,4,8},{0,8,12},{0,4,8},{0,8,14}}{
+      \gdef\own{0}
+      \foreach \s in \S{\ifnum\s=\c\relax\gdef\own{1}\fi}
+      \ifnum\own=1
+        \cell{\xs}{\yQ-\i*\dq}{fill=\role{\c}}
+      \else
+        \fill[white] (\xs,{\yQ-\i*\dq}) rectangle ++(\bw,\bh);
+        \fill[expand] (\xs,{\yQ-\i*\dq}) rectangle ++(\bw,\bh);
+        \draw[blk] (\xs,{\yQ-\i*\dq}) rectangle ++(\bw,\bh);
+      \fi
+    }
+  }
+  \node[font=\fM] at (26.17,18.0) {\textbf{5} block reads $=\rho(B)\,k$};
+\end{scope}
+
+% ---------------------------------------------------------------- legend
+\node[font=\fM,anchor=base] at (97.6,10.3) {\litem{core}{shared core}\lgap
+  \litem{tail}{private tail}\lgap\litem{expand}{free expansion}\lgap
+  \litem{dense}{dense read}};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,8 @@
+# Fig anatomy (figs/anatomy.pdf). Same numbers as Table "brk" in main.tex.
+# P=128K, B=16; ms per decode step, summed over 36 layers.
+# The "UASA, reselect every 4 steps" row divides selection and copy by 4.
+scheme,selection_ms,copy_ms,prefix_attention_ms,suffix_merge_ms,total_ms
+Dense-Shared,0,0,18.90,4.50,23.40
+PerReq-Sparse,2.80,196.40,96.80,4.50,300.50
+UASA reselect every step,4.98,18.24,12.88,4.50,40.60
+UASA reselect every 4 steps,1.245,4.56,12.88,4.50,23.185

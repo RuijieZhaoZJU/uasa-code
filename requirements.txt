@@ -1,0 +1,16 @@
+# Python 3.10.16. The analysis and figure scripts need only the first block.
+numpy==1.26.4
+pandas==2.3.3
+scipy==1.13.1
+matplotlib==3.10.9
+pyarrow==25.0.1
+
+# Model side; needed by anything that loads weights or times a kernel.
+torch==2.9.0
+transformers==5.2.0
+accelerate==1.15.0
+datasets==5.2.0
+
+# Ascend NPU backend. Install the wheel that matches your CANN version;
+# it is not on PyPI for every platform.
+# torch_npu==2.9.0.post3

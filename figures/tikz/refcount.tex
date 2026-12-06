@@ -1,0 +1,71 @@
+% Fig.: reference-counted union maintenance under a membership change (Sec. III-E).
+% Rows are the selections S_i (k = 4) over 12 prefix blocks; a block's count
+% is the number of members whose row selects it. q4 leaves and q5 joins.
+% Build (in fig_src/): pdflatex refcount.tex && cp refcount.pdf ../figs/
+\documentclass[border=0pt]{standalone}
+\input{uasa-style}
+\definecolor{leaveF}{HTML}{FFC7CE}\definecolor{leaveT}{HTML}{9C0006}
+\definecolor{joinF}{HTML}{C6EFCE}\definecolor{joinT}{HTML}{006100}
+
+\def\xo{15.0}\def\p{4.55}\def\w{4.15}\def\h{2.6}
+\newcommand{\role}[1]{\ifnum#1=0 core\else\ifnum#1=5 core\else tail\fi\fi}
+\newcommand{\cx}[1]{\xo+#1*\p}                 % left edge of column #1
+\newcommand{\cell}[3]{\draw[blk,#3] ({#1},{#2}) rectangle ++(\w,\h);}
+\newcommand{\empt}[2]{\draw[faint,line width=0.35pt] ({#1},{#2}) rectangle ++(\w,\h);}
+% one selection row: y, list, fill (role colours if empty)
+\newcommand{\selrow}[3]{%
+  \foreach \c in {0,...,11}{\empt{\cx{\c}}{#1}}
+  \foreach \c in {#2}{\cell{\cx{\c}}{#1}{fill=#3}}}
+
+\begin{document}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\useasboundingbox (0,2.6) rectangle (88.57,41.0);
+
+% block indices
+\foreach \c in {0,...,11}{\node[font=\fS,text=ink2,anchor=base] at ({\cx{\c}+\w/2},38.9) {\c};}
+\node[font=\fS,text=ink2,anchor=base east] at (13.6,38.9) {block};
+
+% selections of the members
+\def\yA{34.9}\def\dy{3.05}
+\foreach \S [count=\i from 1] in {{0,2,5,9},{0,5,7,9},{0,2,5,8}}{
+  \pgfmathsetmacro{\yy}{\yA-(\i-1)*\dy}
+  \foreach \c in {0,...,11}{\empt{\cx{\c}}{\yy}}
+  \foreach \c in \S{\cell{\cx{\c}}{\yy}{fill=\role{\c}}}
+  \node[font=\fM,anchor=east] at (13.6,\yy+\h/2) {$q_{\i}$};}
+\pgfmathsetmacro{\yF}{\yA-3*\dy}\pgfmathsetmacro{\yG}{\yA-4*\dy}
+\selrow{\yF}{0,5,7,10}{leaveF}
+\selrow{\yG}{0,2,5,11}{joinF}
+\node[font=\fM,anchor=east,text=leaveT] at (13.6,\yF+\h/2) {$q_4$};
+\node[font=\fM,anchor=east,text=joinT] at (13.6,\yG+\h/2) {$q_5$};
+\node[font=\fS,anchor=west,text=leaveT] at (\cx{12}+0.4,\yF+\h/2) {leaves, $-1$};
+\node[font=\fS,anchor=west,text=joinT] at (\cx{12}+0.4,\yG+\h/2) {joins, $+1$};
+
+% reference counts before (q1..q4) and after (q1..q3, q5)
+\def\yB{15.8}\def\yC{12.6}
+\draw[faint,line width=0.4pt] (0.5,{\yG-1.25}) -- ({\cx{12}},{\yG-1.25});
+\foreach \c/\b/\a in {0/4/4,1/0/0,2/2/3,3/0/0,4/0/0,5/4/4,6/0/0,7/2/1,8/1/1,9/2/2,10/1/0,11/0/1}{
+  \ifnum\b>0 \cell{\cx{\c}}{\yB}{fill=\role{\c}}\else\empt{\cx{\c}}{\yB}\fi
+  \ifnum\a>0 \cell{\cx{\c}}{\yC}{fill=\role{\c}}\else\empt{\cx{\c}}{\yC}\fi
+  \ifnum\b>0 \node[font=\fS] at ({\cx{\c}+\w/2},\yB+\h/2) {\b};
+  \else \node[font=\fS,text=faint!70!black] at ({\cx{\c}+\w/2},\yB+\h/2) {0};\fi
+  \ifnum\a>0 \node[font=\fS] at ({\cx{\c}+\w/2},\yC+\h/2) {\a};
+  \else \node[font=\fS,text=faint!70!black] at ({\cx{\c}+\w/2},\yC+\h/2) {0};\fi}
+% changed counts
+\foreach \c in {7,10}{\draw[leaveT,line width=1.0pt] ({\cx{\c}},\yC) rectangle ++(\w,\h);}
+\node[font=\fS,text=leaveT] at ({\cx{10}+\w/2},\yC+\h/2) {0};
+\foreach \c in {2,11}{\draw[joinT,line width=1.0pt] ({\cx{\c}},\yC) rectangle ++(\w,\h);}
+\node[font=\fM,anchor=east] at (13.6,\yB+\h/2) {before};
+\node[font=\fM,anchor=east] at (13.6,\yC+\h/2) {after};
+\node[font=\fS,anchor=west,text=ink2] at (\cx{12}+0.4,\yB+\h/2-1.6) {counts};
+
+% union buffer, patched in place
+\def\yD{4.4}
+\foreach \b [count=\m from 0] in {0,2,5,7,8,9,11}{
+  \cell{\cx{\m}+8.0}{\yD}{fill=\role{\b}}
+  \node[font=\fS] at ({\cx{\m}+8.0+\w/2},\yD+\h/2) {\b};}
+\draw[joinT,line width=1.0pt] ({\cx{6}+8.0},\yD) rectangle ++(\w,\h);
+\node[font=\fM,anchor=east] at (21.6,\yD+\h/2) {$\tilde K,\tilde V$};
+\draw[arr,joinT] ({\cx{11}+\w/2},\yC-0.3) to[out=-90,in=0] ({\cx{6}+8.0+\w+0.3},\yD+\h/2);
+\node[font=\fS,anchor=west,text=joinT,align=left] at ({\cx{11}+\w/2+1.6},\yD+\h/2+0.4) {gather 11,\\replaces 10};
+\end{tikzpicture}
+\end{document}

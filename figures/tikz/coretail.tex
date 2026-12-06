@@ -1,0 +1,66 @@
+% Fig.: shared-core, private-tail model of union growth (Sec. II-B).
+% Build (in fig_src/): pdflatex coretail.tex && cp coretail.pdf ../figs/
+% Toy model: 4 core blocks with p = 1, tail p_j = 2^{-(j-1/2)/2}, so r = 2^{-1/2}
+% and every doubling of B admits ln2/ln(1/r) = 2 more tail blocks.
+\documentclass[border=0pt]{standalone}
+\input{uasa-style}
+
+\def\xa{11.2}   % left edge of the first bar
+\def\pp{4.6}   % bar pitch
+\def\bw{3.5}   % bar width
+\def\yz{9.0}    % p = 1/32 (bottom of the axis)
+\def\s{4.9}     % mm per halving of p
+% height of p = 2^{-e} above the axis bottom
+\newcommand{\yp}[1]{\yz+(5-#1)*\s}
+
+\begin{document}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\useasboundingbox (0,2.6) rectangle (88.57,38.6);
+
+% gridlines at p = 1/2 ... 1/16 and axis ticks
+\foreach \e/\lab in {0/1,1/{1/2},2/{1/4},3/{1/8},4/{1/16}}{
+  \draw[faint,line width=0.35pt,dash pattern=on 1.2pt off 1.0pt]
+    (10.2,{\yp{\e}}) -- (79.5,{\yp{\e}});
+  \draw[edge,line width=0.4pt] (9.6,{\yp{\e}}) -- (10.2,{\yp{\e}});
+  \node[anchor=east,font=\fS,text=ink2] at (9.2,{\yp{\e}}) {\lab};
+}
+\node[rotate=90,font=\fM] at (2.2,{\yp{2.5}}) {selection probability $p_j$};
+
+% bars: 4 core blocks (p = 1), then the geometric tail
+\foreach \c in {0,...,3}{
+  \draw[blk,fill=core] ({\xa+\c*\pp},\yz) rectangle ++(\bw,{5*\s});}
+\foreach \j in {1,...,10}{
+  \pgfmathsetmacro{\e}{(\j-0.5)/2}
+  \def\f{white}
+  \ifnum\j<9\def\f{tail}\fi
+  \draw[blk,fill=\f] ({\xa+(\j+3)*\pp},\yz) rectangle ++(\bw,{(5-\e)*\s});
+}
+\node[font=\fM,text=ink2] at ({\xa+14*\pp+0.6},\yz+1.2) {$\cdots$};
+
+% axes
+\draw[edge,line width=0.45pt] (10.2,\yz) -- (10.2,{\yp{0}+1.2});
+\draw[edge,line width=0.45pt,-{Stealth[length=1.4mm,width=1.0mm]}]
+  (10.2,\yz) -- (82.5,\yz);
+\node[anchor=north east,font=\fM] at (82.5,\yz-0.9) {rank $j$};
+
+% region labels
+\node[font=\fM] at ({\xa+1.5*\pp+\bw/2},{\yp{0}+2.0}) {shared core};
+\node[anchor=base west,font=\fM] at ({\xa+7*\pp},{\yp{1}+1.6}) {private tail, $p_j=a\,r^{\,j}$};
+% one group spans ln2/ln(1/r) ranks
+\pgfmathsetmacro{\xl}{\xa+10*\pp}\pgfmathsetmacro{\xr}{\xl+\pp+\bw}
+\draw[ink,line width=0.45pt,{Stealth[length=1.2mm,width=0.9mm]}-{Stealth[length=1.2mm,width=0.9mm]}]
+  (\xl,{\yp{2.25}}) -- (\xr,{\yp{2.25}});
+\node[font=\fS,anchor=base] at ({(\xl+\xr)/2},{\yp{2.25}+1.1}) {$\ln 2/\ln(1/r)$};
+
+% join groups: each doubling of B admits the same number of blocks
+\foreach \g/\B in {0/2,1/4,2/8,3/16}{
+  \pgfmathsetmacro{\xl}{\xa+(4+2*\g)*\pp}
+  \pgfmathsetmacro{\xr}{\xl+\pp+\bw}
+  \draw[ink2,line width=0.45pt] (\xl,\yz-1.0) -- ++(0,-0.9) -- (\xr,\yz-1.9) -- ++(0,0.9);
+  \node[font=\fS,anchor=base] at ({(\xl+\xr)/2},\yz-5.0) {$B\geq\B$};
+}
+\draw[ink2,line width=0.45pt] (\xa,\yz-1.0) -- ++(0,-0.9) -- ({\xa+3*\pp+\bw},\yz-1.9) -- ++(0,0.9);
+\node[font=\fS,anchor=base] at ({\xa+1.5*\pp+\bw/2},\yz-5.0) {$B\geq1$};
+\node[font=\fS,anchor=base east,text=ink2] at (9.6,\yz-5.0) {in $U$ if};
+\end{tikzpicture}
+\end{document}

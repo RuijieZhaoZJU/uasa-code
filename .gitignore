@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+
+# figures/mkfigs.py output
+figures/out/
+
+# run output: the scripts write here, we only ship the fitted coefficients
+data/runs/
+data/logs/
+data/results/*
+!data/results/fit_cost2.json
+!data/results/kappa.json
+
+# model weights and datasets
+assets/

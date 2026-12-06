@@ -1,0 +1,44 @@
+% Fig.: prefix traffic of the two execution paths, i.e. the multiplier m (Sec. III-D).
+% Build (in fig_src/): pdflatex paths.tex && cp paths.pdf ../figs/
+\documentclass[border=0pt]{standalone}
+\input{uasa-style}
+\def\p{2.4}\def\w{2.1}\def\h{2.4}
+\newcommand{\cell}[3]{\draw[blk,#3] ({#1},{#2}) rectangle ++(\w,\h);}
+% prefix KV pool of 8 blocks with blocks 1, 4, 6 in the union
+\newcommand{\pool}[1]{%
+  \foreach \c in {0,...,7}{\cell{#1+\c*\p}{3.4}{fill=white}}
+  \cell{#1+1*\p}{3.4}{fill=core}\cell{#1+4*\p}{3.4}{fill=tail}\cell{#1+6*\p}{3.4}{fill=tail}
+  \node[font=\fS,anchor=base] at ({#1+4*\p-0.15},0.9) {prefix KV};}
+\tikzset{op/.style={draw=ink,line width=0.5pt,fill=white,minimum height=5.2mm,
+  inner xsep=1.2mm,font=\fS,align=center}}
+
+\begin{document}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\useasboundingbox (0,0) rectangle (88.57,29.6);
+\fill[hbm] (0,0) rectangle (88.57,10.6);
+\node[font=\fS\bfseries,anchor=base west] at (0.6,7.4) {HBM};
+\draw[ink2,line width=0.4pt,dash pattern=on 2pt off 1.5pt] (44.6,12.0) -- (44.6,29.2);
+
+% ---------------------------------------------------------------- (a)
+\node[font=\fM,anchor=base west] at (0.4,26.6) {Materializing, $m=3$};
+\pool{1.4}
+\foreach \c/\f [count=\m from 0] in {1/core,4/tail,6/tail}{\cell{28.0+\m*\p}{3.4}{fill=\f}}
+\node[font=\fS,anchor=base] at (31.4,0.9) {union buffer};
+\node[op] (g) at (11.0,18.6) {gather};
+\node[op] (a) at (31.3,18.6) {attention};
+\draw[arr] (10.0,6.1) -- node[font=\fS,anchor=east,xshift=-0.8mm,pos=0.68] {read $C$} (10.0,15.9);
+\draw[arr] (g.east) -- node[font=\fS,anchor=south west,xshift=0.9mm,yshift=0.2mm,pos=0.36] {write $C$} (29.6,6.1);
+\draw[arr] (32.6,6.1) -- node[font=\fS,anchor=west,xshift=0.8mm,pos=0.68] {read $C$} (32.6,15.9);
+
+% ---------------------------------------------------------------- (b)
+\node[font=\fM,anchor=base west] at (46.2,26.6) {Gather-free, $m=1$};
+\pool{47.4}
+\node[op] (pa) at (56.9,18.6) {paged attention};
+\draw[arr,line width=0.8pt] (56.9,6.1) -- node[font=\fS,anchor=west,xshift=0.8mm,pos=0.68] {read $C$ in place} (56.9,15.9);
+\foreach \v [count=\m from 0] in {1,4,6}{
+  \draw[blk,fill=white] (73.0+\m*3.0,3.4) rectangle ++(3.0,\h);
+  \node[font=\fS] at (73.0+\m*3.0+1.5,3.4+\h/2) {\v};}
+\node[font=\fS,anchor=base] at (77.4,0.9) {block table};
+\draw[arr,ink2] (77.4,6.1) -- (77.4,18.6) -- (pa.east);
+\end{tikzpicture}
+\end{document}

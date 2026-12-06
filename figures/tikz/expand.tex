@@ -1,0 +1,75 @@
+% Fig.: free receptive-field expansion (Sec. III-B), toy union of Figs. 1 and 5.
+% (a) the same resident union, computed under per-request masks or in full;
+% (b) the batched pass on the 950PR roofline, intensity 2Bg/s = 4B FLOP/byte.
+% Build (in fig_src/): pdflatex expand.tex && cp expand.pdf ../figs/
+\documentclass[border=0pt]{standalone}
+\input{uasa-style}
+
+\newcommand{\role}[1]{\ifnum#1=0 core\else\ifnum#1=8 core\else tail\fi\fi}
+\def\p{2.9}\def\w{2.6}\def\h{2.6}
+\newcommand{\cell}[3]{\draw[blk,#3] ({#1},{#2}) rectangle ++(\w,\h);}
+\newcommand{\ty}[1]{16.0-3.1*#1}   % bottom of tile row #1 (0..3)
+% roofline coordinates: log2 intensity in [1,10], log2 TFLOP/s in [1.5,9.3]
+\def\rx{54.6}\def\sx{3.25}\def\ry{6.6}\def\sy{2.55}
+\newcommand{\X}[1]{\rx+(log2(#1)-1)*\sx}
+\newcommand{\Y}[1]{\ry+(log2(#1)-1.5)*\sy}
+
+\begin{document}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\useasboundingbox (0,0) rectangle (88.57,33.6);
+
+% ================================================================ (a)
+\node[font=\fM,anchor=base west] at (0.4,30.9) {(a) Same read, more MACs};
+% the union, read once
+\foreach \c [count=\m from 0] in {0,4,8,12,14}{\cell{16.2+\m*\p}{23.4}{fill=\role{\c}}}
+\node[font=\fS,anchor=east] at (15.6,23.4+\h/2) {$\tilde K,\tilde V$};
+\draw[arr] (19.0,23.0) -- (14.2,19.0);
+\draw[arr] (27.4,23.0) -- (32.2,19.0);
+\node[font=\fS,anchor=east] at (15.0,21.2) {mask};
+\node[font=\fS,anchor=west] at (31.4,21.2) {expand};
+% tiles: per-request mask (left) and full tile (right)
+\foreach \S [count=\i from 0] in {{0,4,8},{0,8,12},{0,4,8},{0,8,14}}{
+  \pgfmathtruncatemacro{\n}{\i+1}
+  \node[font=\fS,anchor=east] at (6.0,{\ty{\i}+\h/2}) {$q_{\n}$};
+  \foreach \c [count=\m from 0] in {0,4,8,12,14}{
+    \gdef\own{0}
+    \foreach \s in \S{\ifnum\s=\c\relax\gdef\own{1}\fi}
+    \ifnum\own=1
+      \cell{6.6+\m*\p}{\ty{\i}}{fill=\role{\c}}
+      \cell{25.6+\m*\p}{\ty{\i}}{fill=\role{\c}}
+    \else
+      \draw[faint,line width=0.35pt] (6.6+\m*\p,{\ty{\i}}) rectangle ++(\w,\h);
+      \fill[white] (25.6+\m*\p,{\ty{\i}}) rectangle ++(\w,\h);
+      \fill[expand] (25.6+\m*\p,{\ty{\i}}) rectangle ++(\w,\h);
+      \draw[blk] (25.6+\m*\p,{\ty{\i}}) rectangle ++(\w,\h);
+    \fi}}
+\node[font=\fS,anchor=base] at (13.7,2.0) {$Bk=12$};
+\node[font=\fS,anchor=base] at (32.7,2.0) {$BC=20$};
+\draw[faint,line width=0.4pt] (44.6,1.0) -- (44.6,32.6);
+
+% ================================================================ (b)
+\node[font=\fM,anchor=base west] at (46.4,30.9) {(b) Batched pass};
+% memory-bound region: expansion adds no time
+\fill[tail!35] ({\X{2}},{\Y{2.884}}) -- ({\X{258}},{\Y{372}}) -- ({\X{258}},\ry) -- ({\X{2}},\ry) -- cycle;
+\node[font=\fS,align=center] at ({\X{90}},{\Y{9}}) {memory\\bound};
+% roofs
+\draw[ink,line width=0.9pt] ({\X{2}},{\Y{2.884}}) -- ({\X{258}},{\Y{372}}) -- ({\X{1024}},{\Y{372}});
+\draw[ink2,line width=0.4pt,dash pattern=on 1.5pt off 1pt] ({\X{258}},\ry) -- ({\X{258}},{\Y{372}});
+\node[font=\fS,anchor=south,rotate=38] at ({\X{12}},{\Y{12*1.442}+1.3}) {1.44 TB/s};
+% the batched pass at B = 1, 16, 64, 128
+\foreach \I/\T/\lab/\pos in {4/5.77/{$B{=}1$}/below right,64/92.3/{16}/above left,256/369/{64}/above left,512/372/{128}/above}{
+  \fill[uasa] ({\X{\I}},{\Y{\T}}) circle (0.75);
+  \node[font=\fS,\pos=0.7mm] at ({\X{\I}},{\Y{\T}}) {\lab};}
+% axes
+\draw[edge,line width=0.45pt] ({\X{2}},\ry) -- ({\X{1024}},\ry);
+\draw[edge,line width=0.45pt] ({\X{2}},\ry) -- ({\X{2}},{\Y{600}});
+\foreach \v/\l in {4/4,16/16,64/64,256/256,1024/1K}{
+  \draw[edge,line width=0.4pt] ({\X{\v}},\ry) -- ++(0,0.7);
+  \node[font=\fS,anchor=north] at ({\X{\v}},\ry-0.5) {\l};}
+\foreach \v in {4,32,372}{
+  \draw[edge,line width=0.4pt] ({\X{2}},{\Y{\v}}) -- ++(0.7,0);
+  \node[font=\fS,anchor=east] at ({\X{2}-0.4},{\Y{\v}}) {\v};}
+\node[font=\fS,anchor=north] at ({\X{45}},\ry-3.4) {FLOP per byte};
+\node[font=\fS,rotate=90,anchor=south] at ({\X{2}-4.6},{\Y{32}}) {TFLOP/s};
+\end{tikzpicture}
+\end{document}

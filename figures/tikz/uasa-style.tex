@@ -1,0 +1,52 @@
+% uasa-style.tex -- shared look of the UASA schematics in fig_src/.
+% Every schematic is drawn at its printed size (x=1mm): 181.35 mm wide for
+% figure* (\textwidth = 516 pt) and 88.57 mm for one column (252 pt), so its
+% text prints at the sizes set below. Times text and math, as in the body.
+% Colours are Office-theme tints with black outlines; fig_data/mkfigs.py
+% uses the same hex values for the schemes.
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,patterns.meta,
+  decorations.pathreplacing,backgrounds,fit}
+
+% ---- palette ---------------------------------------------------------------
+\definecolor{ink}{HTML}{000000}
+\definecolor{ink2}{HTML}{404040}
+\definecolor{edge}{HTML}{000000}   % block outlines
+\definecolor{faint}{HTML}{BFBFBF}  % separators, gridlines
+\definecolor{core}{HTML}{FFD966}   % shared core: selected by every request
+\definecolor{coreln}{HTML}{BF9000}
+\definecolor{tail}{HTML}{9DC3E6}   % private tail: selected by some requests
+\definecolor{tailln}{HTML}{2E75B6}
+\definecolor{dense}{HTML}{D9D9D9}  % read by the dense pass
+\definecolor{hbm}{HTML}{F2F2F2}    % HBM band
+\definecolor{query}{HTML}{F4B183}  % query vectors
+\definecolor{bad}{HTML}{C00000}    % leaves, redundant
+\definecolor{good}{HTML}{548235}   % joins, added
+% scheme colours of the plots (fig_data/mkfigs.py)
+\definecolor{uasa}{HTML}{4472C4}
+\definecolor{perreq}{HTML}{ED7D31}
+\definecolor{densec}{HTML}{7F7F7F}
+
+% ---- type ------------------------------------------------------------------
+\newcommand{\fT}{\fontsize{9}{10.5}\selectfont}   % panel titles
+\newcommand{\fM}{\fontsize{8}{9.5}\selectfont}    % labels
+\newcommand{\fS}{\fontsize{7}{8.2}\selectfont}    % small annotations
+
+\tikzset{
+  every node/.style={text=ink, inner sep=0pt},
+  blk/.style={draw=edge, line width=0.4pt},
+  arr/.style={-{Latex[length=1.6mm,width=1.2mm]}, line width=0.6pt, draw=ink},
+  expand/.style={pattern={Lines[angle=45,distance=1.3pt,line width=0.4pt]},
+                 pattern color=tailln},
+}
+
+% inline legend swatch: \lbox{fill options}, sits on the text baseline
+\newcommand{\lbox}[1]{\tikz[baseline=0.45mm]{%
+  \fill[white] (0,0) rectangle (2.9mm,2.7mm);
+  \fill[#1] (0,0) rectangle (2.9mm,2.7mm);
+  \draw[blk] (0,0) rectangle (2.9mm,2.7mm);}}
+\newcommand{\litem}[2]{\lbox{#1}\hspace{1.2mm}#2}
+\newcommand{\lgap}{\hspace{5mm}}

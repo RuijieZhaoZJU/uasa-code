@@ -1,0 +1,29 @@
+# Fig pareto (figs/pareto.pdf). B=16, needle accuracy vs prefix blocks read per request (log x).
+# Paired pooling: within each (P,k) cell only documents on which every arm ran are averaged
+# (see val/agg_pareto2.py). n per cell: 30K k=64/128 n=12, k=256 n=20; 120K k=256/512/768 n=11,
+# k=1024 n=19. Dense-Shared accuracy is taken from the largest-n cell of that P, and its
+# blocks_per_request is N_B/B (one pass over the prefix serves the whole batch of B=16).
+P,arm,blocks_per_request,accuracy
+30K,PerReq-Sparse,67,0.2188
+30K,PerReq-Sparse,131,0.6198
+30K,PerReq-Sparse,259,0.9437
+30K,Uasa-Union,6.32,0.2760
+30K,Uasa-Union,12.73,0.7031
+30K,Uasa-Union,21.53,0.9594
+30K,Uasa-C,4,0.1667
+30K,Uasa-C,8,0.5417
+30K,Uasa-C,16,0.9219
+30K,Dense-Shared,29.44,0.9906
+120K,PerReq-Sparse,259,0.2330
+120K,PerReq-Sparse,515,0.5682
+120K,PerReq-Sparse,771,0.7102
+120K,PerReq-Sparse,1027,0.8125
+120K,Uasa-Union,27.18,0.3295
+120K,Uasa-Union,52.03,0.6307
+120K,Uasa-Union,70.95,0.7955
+120K,Uasa-Union,85.74,0.8717
+120K,Uasa-C,16,0.1932
+120K,Uasa-C,32,0.4716
+120K,Uasa-C,48,0.7102
+120K,Uasa-C,64,0.8059
+120K,Dense-Shared,117.75,0.8026
